@@ -1,0 +1,6 @@
+So without summation, here's what i think of an approach (and i think its the same):
+x_n = y_n / a_{n, n}
+then for i > 0, assuming we know x_{n-i+1}, ..., x_{n+i-1} we have 2 equations
+a_{n-i, n-i} x_{n-i} + a_{n-i, n+i} x_{n+i} = y_{n-i} - \sum_{k=n-i+1}^{n+i-1} a_{n-i, k} x_k
+a_{n+i, n-i} x_{n-i} + a_{n+i, n+i} x_{n+i} = y_{n+i} - \sum_{k=n-i+1}^{n+i-1} a_{n+i, k} x_k
+and we can parallely compute those sums
