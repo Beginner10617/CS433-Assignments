@@ -74,30 +74,39 @@ int main(int argc, const char **argv) {
   x[n] = y[n] / A[n][n];
 
   for (i = 1; i <= n; i++) {
-#pragma omp parallel for num_threads(nthreads)
+    double sum1 = 0.0, sum2 = 0.0;
+#pragma omp parallel for num_threads(nthreads) reduction(+ : sum1, sum2)
     for (j = n - i + 1; j <= n + i - 1; j++) {
-      y[n - i] -= A[n - i][j] * x[j];
-      y[n + i] -= A[n + i][j] * x[j];
+      sum1 += A[n - i][j] * x[j];
+      sum2 += A[n + i][j] * x[j];
     }
+    y[n - i] -= sum1;
+    y[n + i] -= sum2;
+
     double a = A[n - i][n - i];
     double b = A[n - i][n + i];
     double c = A[n + i][n - i];
     double d = A[n + i][n + i];
+
     double det = a * d - b * c;
 
     x[n - i] = (d * y[n - i] - b * y[n + i]) / det;
     x[n + i] = (a * y[n + i] - c * y[n - i]) / det;
 
+    /*
     printf("Solving 2x2 :\n");
     printf("a = %lf\n", A[n - i][n - i]);
     printf("b = %lf\n", A[n - i][n + i]);
     printf("c = %lf\n", A[n + i][n - i]);
     printf("d = %lf\n\n", A[n + i][n + i]);
-    printf("det = %lf\n", det);
+    */
+    // printf("det = %lf\n", det);
+    /*
     printf("y1 = %lf\n", y[n - i]);
     printf("y2 = %lf\n\n", y[n + i]);
     printf("x1 = %lf\n", x[n - i]);
     printf("x2 = %lf\n\n", x[n + i]);
+    */
   }
 
   // inherently sequential
