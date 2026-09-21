@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 double **A;
-double *y;
+double *y, *x;
 
 void debug_print_matrix(double **A, int sz_r, int sz_c);
 
@@ -59,6 +59,9 @@ int main(int argc, const char **argv) {
   y = malloc(sizeof(int) * (2 * n + 1));
   assert(y);
 
+  x = malloc(sizeof(int) * (2 * n + 1));
+  assert(x);
+
   // inherently sequential
   for (i = 0; i < 2 * n + 1; i++)
     fscanf(input, "%lf", &y[i]);
@@ -67,6 +70,24 @@ int main(int argc, const char **argv) {
   // debug_print_matrix(&y, 1, 2 * n + 1);
 
   // Main algorithm here
+
+  x[n] = y[n] / A[n][n];
+
+  for (i = 1; i <= n; i++) {
+#pragma omp parallel for num_threads(nthreads)
+    for (j = n - i + 1; j <= n + i - 1; j++) {
+      y[n - i] -= A[n - i][j] * x[j];
+      y[n + i] -= A[n + i][j] * x[j];
+    }
+    double det =
+        A[n - i][n - i] * A[n + i][n + i] - A[n - i][n + i] * A[n + i][n - i];
+    x[n - i] = (A[n + i][n + i] * y[n - i] - A[n - i][n + i] * y[n + i]) / det;
+    x[n + i] = (A[n - i][n - i] * y[n + i] - A[n + i][n - i] * y[n - i]) / det;
+  }
+
+  // inherently sequential
+  for (i = 0; i < 2 * n + 1; i++)
+    fprintf(output, "%lf%s", x[i], (i == 2 * n ? "" : " "));
 
 #pragma omp parallel for num_threads(nthreads)
   for (i = 0; i < 2 * n + 1; i++) {
