@@ -1,16 +1,20 @@
 #include <assert.h>
 #include <omp.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 double **A;
 double *y, *x;
-
+bool debug = false;
 void debug_print_matrix(double **A, int sz_r, int sz_c);
 
 int main(int argc, const char **argv) {
   int i, j;
-  if (argc != 4) {
+  if (argc == 5 && strncmp(argv[4], "debug", strlen(argv[4])) == 0) {
+    debug = true;
+  } else if (argc != 4) {
     printf("Usage : %s (input-file) (output-file) (nthreads)\n", argv[0]);
     return 1;
   }
@@ -33,18 +37,17 @@ int main(int argc, const char **argv) {
   for (i = 0; i < 2 * n + 1; i++) {
     A[i] = malloc(sizeof(double) * (2 * n + 1));
     assert(A[i]);
-    /*
+
     for (j = 0; j < i; j++) {
       A[i][j] = 0;
       A[i][2 * n - j - 1] = 0;
     }
-    */
   }
 
   // inherently sequential
   for (i = 0; i < 2 * n + 1; i++) {
-    int start = 0;   // (i > n ? 2 * n - i : i);
-    int end = 2 * n; //(i < n ? 2 * n - i : i);
+    int start = (i > n ? 2 * n - i : i);
+    int end = (i < n ? 2 * n - i : i);
     for (j = start; j <= end; j++) {
       if (fscanf(input, "%lf", &A[i][j]) != 1) {
         fprintf(stderr, "Failed to read value at [%d][%d]\n", i, j);
@@ -93,20 +96,22 @@ int main(int argc, const char **argv) {
     x[n - i] = (d * y[n - i] - b * y[n + i]) / det;
     x[n + i] = (a * y[n + i] - c * y[n - i]) / det;
 
-    /*
-    printf("Solving 2x2 :\n");
-    printf("a = %lf\n", A[n - i][n - i]);
-    printf("b = %lf\n", A[n - i][n + i]);
-    printf("c = %lf\n", A[n + i][n - i]);
-    printf("d = %lf\n\n", A[n + i][n + i]);
-    */
-    // printf("det = %lf\n", det);
-    /*
-    printf("y1 = %lf\n", y[n - i]);
-    printf("y2 = %lf\n\n", y[n + i]);
-    printf("x1 = %lf\n", x[n - i]);
-    printf("x2 = %lf\n\n", x[n + i]);
-    */
+    if (debug) {
+      double y1_dash = a * x[n - i] + b * x[n + i];
+      double y2_dash = c * x[n - i] + d * x[n + i];
+      printf("Solving 2x2 :\n");
+      printf("a = %lf\n", a);
+      printf("b = %lf\n", b);
+      printf("c = %lf\n", c);
+      printf("d = %lf\n", d);
+      printf("1/det = %lf\n", det);
+      printf("y1 = %lf\n", y[n - i]);
+      printf("y2 = %lf\n", y[n + i]);
+      printf("x1 = %lf\n", x[n - i]);
+      printf("x2 = %lf\n", x[n + i]);
+      printf("ax1 + bx2 = %lf (err = %lf)\n", y1_dash, y[n - i] - y1_dash);
+      printf("cx1 + dx2 = %lf (err = %lf)\n\n", y2_dash, y[n + i] - y2_dash);
+    }
   }
 
   // inherently sequential
