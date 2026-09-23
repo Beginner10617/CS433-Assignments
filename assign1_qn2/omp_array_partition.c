@@ -12,7 +12,7 @@ typedef enum {
 } MODE;
 
 double **A;
-double *y, *x, *sum;
+double *y, *x, *sum, *det;
 
 void debug_print_matrix(double **A, int ct_r, int ct_c);
 MODE mode = MODE_NONE;
@@ -31,6 +31,7 @@ int main(int argc, const char **argv) {
   const char *input_file = argv[1];
   const char *output_file = argv[2];
   int nthreads = atoi(argv[3]);
+  omp_set_num_threads(nthreads);
 
   FILE *input = fopen(input_file, "r");
   FILE *output = fopen(output_file, "w");
@@ -45,7 +46,7 @@ int main(int argc, const char **argv) {
   assert(A);
   assert(sum);
 
-#pragma omp parallel for num_threads(nthreads)
+#pragma omp parallel for
   for (i = 0; i < 2 * n + 1; i++) {
     A[i] = malloc(sizeof(double) * (2 * n + 1));
     assert(A[i]);
@@ -77,6 +78,9 @@ int main(int argc, const char **argv) {
   y = malloc(sizeof(double) * (2 * n + 1));
   assert(y);
 
+  det = malloc(sizeof(double) * n);
+  assert(det);
+
   x = malloc(sizeof(double) * (2 * n + 1));
   assert(x);
 
@@ -93,10 +97,17 @@ int main(int argc, const char **argv) {
   struct timespec start_time, end_time;
   if (mode == MODE_TIME_ANALYSIS)
     clock_gettime(CLOCK_MONOTONIC, &start_time);
+
   // Main algorithm here
 
   x[n] = y[n] / A[n][n];
-#pragma omp parallel num_threads(nthreads) private(i, j)
+
+#pragma omp parallel
+  for (i = 1; i <= n; i++)
+    det[i - 1] =
+        A[n - i][n - i] * A[n + i][n + i] - A[n + i][n - i] * A[n - i][n + i];
+
+#pragma omp parallel private(i, j)
   {
     for (i = 1; i <= n; i++) {
 #pragma omp for
@@ -120,10 +131,8 @@ int main(int argc, const char **argv) {
         double c = A[n + i][n - i];
         double d = A[n + i][n + i];
 
-        double det = a * d - b * c;
-
-        x[n - i] = (d * y1 - b * y2) / det;
-        x[n + i] = (a * y2 - c * y1) / det;
+        x[n - i] = (d * y1 - b * y2) / det[i - 1];
+        x[n + i] = (a * y2 - c * y1) / det[i - 1];
       }
     }
   }
@@ -140,7 +149,7 @@ int main(int argc, const char **argv) {
   for (i = 0; i < 2 * n + 1; i++)
     fprintf(output, "%lf%s", x[i], (i == 2 * n ? "" : " "));
 
-#pragma omp parallel for num_threads(nthreads)
+#pragma omp parallel for
   for (i = 0; i < 2 * n + 1; i++) {
     free(A[i]);
   }

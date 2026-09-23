@@ -12,3 +12,6 @@ note :
 (2) once x_{n^+_-i} is calculated, all a_{r,k} x_{n^+_-i} terms can be accumulated 
 divide columns among threads + some flagging
 I.e. middle thread flags outer threads when to run (when middle xs are ready)
+
+Note :
+instead of synchronization for each i, make it a block of i
