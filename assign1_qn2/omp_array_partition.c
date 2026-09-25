@@ -17,6 +17,46 @@ double *y, *x, *sum, *det;
 void debug_print_matrix(double **A, int ct_r, int ct_c);
 MODE mode = MODE_NONE;
 
+void solve(int n, double *out) {
+  int i, j;
+  out[n] = y[n] / A[n][n];
+
+#pragma omp parallel
+  for (i = 1; i <= n; i++)
+    det[i - 1] =
+        A[n - i][n - i] * A[n + i][n + i] - A[n + i][n - i] * A[n - i][n + i];
+
+#pragma omp parallel private(i, j)
+  {
+    for (i = 1; i <= n; i++) {
+#pragma omp for
+      for (j = i; j <= n; j++) {
+        sum[n - j] += out[n - i + 1] * A[n - j][n - i + 1];
+        sum[n + j] += out[n - i + 1] * A[n + j][n - i + 1];
+
+        if (i == 1)
+          continue;
+
+        sum[n - j] += out[n + i - 1] * A[n - j][n + i - 1];
+        sum[n + j] += out[n + i - 1] * A[n + j][n + i - 1];
+      }
+#pragma omp single
+      {
+        double y1 = y[n - i] - sum[n - i];
+        double y2 = y[n + i] - sum[n + i];
+
+        double a = A[n - i][n - i];
+        double b = A[n - i][n + i];
+        double c = A[n + i][n - i];
+        double d = A[n + i][n + i];
+
+        out[n - i] = (d * y1 - b * y2) / det[i - 1];
+        out[n + i] = (a * y2 - c * y1) / det[i - 1];
+      }
+    }
+  }
+}
+
 int main(int argc, const char **argv) {
   int i, j;
   if (argc == 5) {
@@ -95,54 +135,17 @@ int main(int argc, const char **argv) {
   }
 
   struct timespec start_time, end_time;
-  if (mode == MODE_TIME_ANALYSIS)
+  if (mode == MODE_TIME_ANALYSIS) {
     clock_gettime(CLOCK_MONOTONIC, &start_time);
-
-  // Main algorithm here
-
-  x[n] = y[n] / A[n][n];
-
-#pragma omp parallel
-  for (i = 1; i <= n; i++)
-    det[i - 1] =
-        A[n - i][n - i] * A[n + i][n + i] - A[n + i][n - i] * A[n - i][n + i];
-
-#pragma omp parallel private(i, j)
-  {
-    for (i = 1; i <= n; i++) {
-#pragma omp for
-      for (j = i; j <= n; j++) {
-        sum[n - j] += x[n - i + 1] * A[n - j][n - i + 1];
-        sum[n + j] += x[n - i + 1] * A[n + j][n - i + 1];
-
-        if (i == 1)
-          continue;
-
-        sum[n - j] += x[n + i - 1] * A[n - j][n + i - 1];
-        sum[n + j] += x[n + i - 1] * A[n + j][n + i - 1];
-      }
-#pragma omp single
-      {
-        double y1 = y[n - i] - sum[n - i];
-        double y2 = y[n + i] - sum[n + i];
-
-        double a = A[n - i][n - i];
-        double b = A[n - i][n + i];
-        double c = A[n + i][n - i];
-        double d = A[n + i][n + i];
-
-        x[n - i] = (d * y1 - b * y2) / det[i - 1];
-        x[n + i] = (a * y2 - c * y1) / det[i - 1];
-      }
-    }
   }
-
+  // Main algorithm here
+  solve(n, x);
   if (mode == MODE_TIME_ANALYSIS) {
     clock_gettime(CLOCK_MONOTONIC, &end_time);
 
     long long time_taken_ns = (end_time.tv_sec - start_time.tv_sec) * 1e9 +
                               (end_time.tv_nsec - start_time.tv_nsec);
-    printf("time taken = %lluns\n", time_taken_ns);
+    printf("%llu\n", time_taken_ns);
   }
 
   // inherently sequential
