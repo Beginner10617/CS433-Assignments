@@ -21,7 +21,7 @@ void solve(int n, double *out) {
   int i, j;
   out[n] = y[n] / A[n][n];
 
-#pragma omp parallel
+#pragma omp parallel for
   for (i = 1; i <= n; i++)
     det[i - 1] =
         A[n - i][n - i] * A[n + i][n + i] - A[n + i][n - i] * A[n - i][n + i];
