@@ -31,19 +31,19 @@ void solve(int n, double *out) {
     for (i = 1; i <= n; i++) {
 #pragma omp for
       for (j = i; j <= n; j++) {
-        sum[n - j] += out[n - i + 1] * A[n - j][n - i + 1];
-        sum[n + j] += out[n - i + 1] * A[n + j][n - i + 1];
+        sum[2*j-1] += out[n - i + 1] * A[n - j][n - i + 1];
+        sum[2 * j] += out[n - i + 1] * A[n + j][n - i + 1];
 
         if (i == 1)
           continue;
 
-        sum[n - j] += out[n + i - 1] * A[n - j][n + i - 1];
-        sum[n + j] += out[n + i - 1] * A[n + j][n + i - 1];
+        sum[2*j-1] += out[n + i - 1] * A[n - j][n + i - 1];
+        sum[2 * j] += out[n + i - 1] * A[n + j][n + i - 1];
       }
 #pragma omp single
       {
-        double y1 = y[n - i] - sum[n - i];
-        double y2 = y[n + i] - sum[n + i];
+        double y1 = y[n - i] - sum[2*i-1];
+        double y2 = y[n + i] - sum[2 * i];
 
         double a = A[n - i][n - i];
         double b = A[n - i][n + i];
