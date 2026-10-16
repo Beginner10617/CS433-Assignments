@@ -26,10 +26,10 @@ int main(int argc, char **argv) {
     if (op == OP_INSERT && inserts) {
       inserts--;
       fprintf(file, "%d %d %d\n", op, u, v);
-    } else if (op == OP_INSERT && deletions) {
+    } else if (op == OP_DELETE && deletions) {
       deletions--;
       fprintf(file, "%d %d %d\n", op, u, v);
-    } else if (op == OP_INSERT && searches) {
+    } else if (op == OP_SEARCH && searches) {
       searches--;
       fprintf(file, "%d %d %d\n", op, u, v);
     }
