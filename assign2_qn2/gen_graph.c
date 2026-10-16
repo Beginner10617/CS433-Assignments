@@ -14,8 +14,8 @@ int main(int argc, char **argv) {
   assert(file);
   fwrite(&m, sizeof(m), 1, file);
   for (int i = 0; i < m; i++) {
-    edge[0] = rand() % NUM_OF_VERTICES + 1;
-    edge[1] = rand() % NUM_OF_VERTICES + 1;
+    edge[0] = rand() % NUM_OF_VERTICES;
+    edge[1] = rand() % NUM_OF_VERTICES;
     fwrite(edge, sizeof(edge[0]), 2, file);
   }
   fclose(file);
