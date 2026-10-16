@@ -20,8 +20,8 @@ int main(int argc, char **argv) {
   assert(file);
   while (inserts || deletions || searches) {
     int op = rand() % 3;
-    int u = rand() % NUM_OF_VERTICES;
-    int v = rand() % NUM_OF_VERTICES;
+    int u = rand() % NUM_OF_VERTICES + 1;
+    int v = rand() % NUM_OF_VERTICES + 1;
 
     if (op == OP_INSERT && inserts) {
       inserts--;
