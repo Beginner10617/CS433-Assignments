@@ -1,22 +1,23 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-#define NUM_OF_VERTICES 100000
 #define OP_INSERT 0
 #define OP_DELETE 1
 #define OP_SEARCH 2
 
 int main(int argc, char **argv) {
-  if (argc != 5) {
-    printf("Usage : %s <insertions> <deletions> <searches> <file-name>\n",
+  if (argc != 6) {
+    printf("Usage : %s <insertions> <deletions> <searches> <num of vertices> "
+           "<file-name>\n",
            argv[0]);
     return 1;
   }
   int inserts = atoi(argv[1]);
   int deletions = atoi(argv[2]);
   int searches = atoi(argv[3]);
+  int NUM_OF_VERTICES = atoi(argv[4]);
 
-  FILE *file = fopen(argv[4], "w");
+  FILE *file = fopen(argv[5], "w");
   assert(file);
   while (inserts || deletions || searches) {
     int op = rand() % 3;

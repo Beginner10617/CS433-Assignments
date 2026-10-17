@@ -2,12 +2,15 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
-#define NUM_OF_VERTICES 100000
+#define min(x, y) x < y ? x : y
 #define OP_INSERT 0
 #define OP_DELETE 1
 #define OP_SEARCH 2
-
+// dummy not needed, if worked in debug mode
+// the adj will be displayed, hence compiler
+// can't optimise away any operations at compile time
 typedef struct linked_list_node_s {
   int value;
   struct linked_list_node_s *next;
@@ -20,6 +23,7 @@ typedef struct op_node_s {
 
 linked_list_node_t **adj;
 op_node_t *ops_arr;
+int num_of_ops, nthreads, NUM_OF_VERTICES;
 pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 
 int insert(int u, int v) {
@@ -99,30 +103,49 @@ int search(int u, int v) {
 }
 
 void *work(void *param) {
-  int dummy = 0; // should accumulate output of operation function calls
-  // TODO : iterate over ops_arr
-  printf("dummy = %d\n", dummy);
+  // iterate over ops_arr
+  int id = *((int *)param);
+  int start = id * (num_of_ops / nthreads);
+  int end = min((id + 1) * (num_of_ops / nthreads), num_of_ops);
+  for (int i = start; i < end; i++) {
+    op_node_t op = ops_arr[i];
+    switch (op.op) {
+    case OP_INSERT:
+      insert(op.u, op.v);
+      break;
+    case OP_DELETE:
+      delete(op.u, op.v);
+      break;
+    case OP_SEARCH:
+      search(op.u, op.v);
+      break;
+    }
+  }
   return NULL;
 }
 
 int main(int argc, char **argv) {
-  if (argc != 4) {
-    printf("Usage : %s <file-name> <num-of-ops> <thread-count>\n", argv[0]);
+  if (argc < 4 || argc > 6) {
+    printf("Usage : %s <op-file-name> <num-of-ops> <thread-count> "
+           "[graph-dat-file] [debug]\n",
+           argv[0]);
     return 1;
   }
   // cli args
-  int num_of_ops = atoi(argv[2]);
-  int nthreads = atoi(argv[3]);
+  num_of_ops = atoi(argv[2]);
+  nthreads = atoi(argv[3]);
+  const char *dat_file = (argc > 4 ? argv[4] : "graph.dat");
+
+  // to make the graph persistent among all experiments
+  FILE *file_graph = fopen(dat_file, "rb");
+  assert(file_graph);
+  int num_of_edges, edge[2];
+  assert(fread(&NUM_OF_VERTICES, sizeof(NUM_OF_VERTICES), 1, file_graph) == 1);
+  assert(fread(&num_of_edges, sizeof(num_of_edges), 1, file_graph) == 1);
 
   // allocate adj
   adj = calloc(NUM_OF_VERTICES, sizeof(linked_list_node_t *));
   assert(adj);
-
-  // to make the graph persistent among all experiments
-  FILE *file_graph = fopen("graph.dat", "rb");
-  assert(file_graph);
-  int num_of_edges, edge[2];
-  assert(fread(&num_of_edges, sizeof(num_of_edges), 1, file_graph) == 1);
 
   for (int i = 0; i < num_of_edges; i++) {
     assert(fread(edge, sizeof(edge[0]), 2, file_graph) == 2);
@@ -183,7 +206,20 @@ int main(int argc, char **argv) {
 
   long long time_taken_ns = (end_time.tv_sec - start_time.tv_sec) * 1e9 +
                             (end_time.tv_nsec - start_time.tv_nsec);
-  // so that compiler don't optimize away
+
+  if (argc > 5 && strncmp(argv[5], "debug", strlen(argv[5])) == 0) {
+    printf("Adjacent matrix o/p:\n");
+    for (int i = 0; i < NUM_OF_VERTICES; i++) {
+      printf("%d : ", i);
+      linked_list_node_t *head = adj[i];
+      while (head) {
+        printf("%d ", head->value);
+        head = head->next;
+      }
+      printf("\n");
+    }
+  }
   printf("Time = %lluns\n", time_taken_ns);
+
   return 0;
 }
