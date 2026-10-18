@@ -86,9 +86,10 @@ int delete(int u, int v) {
       head = head->next;
       pthread_mutex_lock(&head->mutex);
     }
-    if (head->value != v)
-      ret = 0;                     // u -> v doesn't exists
-    else if (head->next == NULL) { // last element in the list
+    if (head->value != v) {
+      ret = 0; // u -> v doesn't exists
+      pthread_mutex_unlock(&head->mutex);
+    } else if (head->next == NULL) { // last element in the list
       ret = 1;
       if (prev)
         prev->next = NULL;
@@ -148,7 +149,7 @@ void *work(void *param) {
   // iterate over ops_arr
   int id = *((int *)param);
   int start = id * (num_of_ops / nthreads);
-  int end = min((id + 1) * (num_of_ops / nthreads), num_of_ops);
+  int end = (id == nthreads - 1) ? num_of_ops : start + (num_of_ops / nthreads);
   for (int i = start; i < end; i++) {
     op_node_t op = ops_arr[i];
     switch (op.op) {

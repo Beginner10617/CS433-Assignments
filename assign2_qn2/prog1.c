@@ -106,7 +106,7 @@ void *work(void *param) {
   // iterate over ops_arr
   int id = *((int *)param);
   int start = id * (num_of_ops / nthreads);
-  int end = min((id + 1) * (num_of_ops / nthreads), num_of_ops);
+  int end = (id == nthreads - 1) ? num_of_ops : start + (num_of_ops / nthreads);
   for (int i = start; i < end; i++) {
     op_node_t op = ops_arr[i];
     switch (op.op) {
