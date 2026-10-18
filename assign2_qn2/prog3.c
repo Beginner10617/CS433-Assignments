@@ -24,81 +24,123 @@ typedef struct op_node_s {
 
 linked_list_node_t **adj;
 op_node_t *ops_arr;
+pthread_mutex_t *head_mutex; // protect adj[u]
 int num_of_ops, nthreads, NUM_OF_VERTICES;
 
 int insert(int u, int v) {
   int ret;
-  pthread_mutex_lock(&mutex);
+  pthread_mutex_lock(&head_mutex[u]);
   linked_list_node_t *head = adj[u];
   if (head == NULL) {
     linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
     assert(tmp);
+    pthread_mutex_init(&tmp->mutex, NULL);
     tmp->value = v;
     adj[u] = tmp;
-    ret = 1;
+    pthread_mutex_unlock(&head_mutex[u]);
+    return 1;
   } else {
-    while (head->next && head->value != v)
+    pthread_mutex_lock(&head->mutex);
+    linked_list_node_t *prev = NULL;
+    while (head->next && head->value != v) {
+      if (prev)
+        pthread_mutex_unlock(&prev->mutex);
+      else
+        pthread_mutex_unlock(&head_mutex[u]);
+      prev = head;
       head = head->next;
+      pthread_mutex_lock(&head->mutex);
+    }
     if (head->value != v) {
-      // u -> v doesn't exist already
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
+      pthread_mutex_init(&tmp->mutex, NULL);
       tmp->value = v;
       head->next = tmp;
       ret = 1;
     } else
-      ret = 0; // edge already exists
+      ret = 0;
+    pthread_mutex_unlock(&head->mutex);
+    if (prev)
+      pthread_mutex_unlock(&prev->mutex);
+    else
+      pthread_mutex_unlock(&head_mutex[u]);
   }
-  pthread_mutex_unlock(&mutex);
   return ret;
 }
 int delete(int u, int v) {
   int ret;
-  pthread_mutex_lock(&mutex);
+  pthread_mutex_lock(&head_mutex[u]);
   linked_list_node_t *head = adj[u], *prev = NULL;
-  if (head == NULL)
-    ret = 0;
-  else {
+  if (head == NULL) {
+    pthread_mutex_unlock(&head_mutex[u]);
+    return 0;
+  } else {
+    pthread_mutex_lock(&head->mutex);
     while (head->next && head->value != v) {
+      if (prev)
+        pthread_mutex_unlock(&prev->mutex);
+      else
+        pthread_mutex_unlock(&head_mutex[u]);
       prev = head;
       head = head->next;
+      pthread_mutex_lock(&head->mutex);
     }
     if (head->value != v)
       ret = 0;                     // u -> v doesn't exists
     else if (head->next == NULL) { // last element in the list
       ret = 1;
-      free(head);
       if (prev)
         prev->next = NULL;
       else
         adj[u] = NULL;
+      pthread_mutex_unlock(&head->mutex);
+      free(head);
     } else {
-      ret = 2;
+      ret = 1;
       if (prev)
         prev->next = head->next;
       else
         adj[u] = head->next;
+      pthread_mutex_unlock(&head->mutex);
       free(head);
     }
+    if (prev)
+      pthread_mutex_unlock(&prev->mutex);
+    else
+      pthread_mutex_unlock(&head_mutex[u]);
   }
-  pthread_mutex_unlock(&mutex);
   return ret;
 }
 int search(int u, int v) {
   int ret;
-  pthread_mutex_lock(&mutex);
+  pthread_mutex_lock(&head_mutex[u]);
   linked_list_node_t *head = adj[u];
-  if (head == NULL)
+  if (head == NULL) {
+    pthread_mutex_unlock(&head_mutex[u]);
     ret = 0;
-  else {
-    while (head->next && head->value != v)
+  } else {
+    linked_list_node_t *prev = NULL;
+    pthread_mutex_lock(&head->mutex);
+    while (head->next && head->value != v) {
+      if (prev)
+        pthread_mutex_unlock(&prev->mutex);
+      else
+        pthread_mutex_unlock(&head_mutex[u]);
+      prev = head;
       head = head->next;
+      pthread_mutex_lock(&head->mutex);
+    }
     if (head->value == v)
       ret = 1;
     else
       ret = 0;
+    pthread_mutex_unlock(&head->mutex);
+    if (prev)
+      pthread_mutex_unlock(&prev->mutex);
+    else
+      pthread_mutex_unlock(&head_mutex[u]);
   }
-  pthread_mutex_unlock(&mutex);
   return ret;
 }
 
@@ -145,7 +187,12 @@ int main(int argc, char **argv) {
 
   // allocate adj
   adj = calloc(NUM_OF_VERTICES, sizeof(linked_list_node_t *));
+  head_mutex = malloc(sizeof(pthread_mutex_t) * NUM_OF_VERTICES);
+  assert(head_mutex);
   assert(adj);
+
+  for (int i = 0; i < NUM_OF_VERTICES; i++)
+    pthread_mutex_init(&head_mutex[i], NULL);
 
   for (int i = 0; i < num_of_edges; i++) {
     assert(fread(edge, sizeof(edge[0]), 2, file_graph) == 2);

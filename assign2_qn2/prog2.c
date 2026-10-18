@@ -73,7 +73,7 @@ int delete(int u, int v) {
       else
         adj[u] = NULL;
     } else {
-      ret = 2;
+      ret = 1;
       if (prev)
         prev->next = head->next;
       else
