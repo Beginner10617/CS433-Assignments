@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#define min(x, y) x < y ? x : y
 #define OP_INSERT 0
 #define OP_DELETE 1
 #define OP_SEARCH 2
@@ -42,7 +41,7 @@ int insert(int u, int v) {
   } else {
     pthread_mutex_lock(&head->mutex);
     linked_list_node_t *prev = NULL;
-    while (head->next && head->value != v) {
+    while (head->next && head->value < v) {
       if (prev)
         pthread_mutex_unlock(&prev->mutex);
       else
@@ -51,12 +50,16 @@ int insert(int u, int v) {
       head = head->next;
       pthread_mutex_lock(&head->mutex);
     }
-    if (head->value != v) {
+    if (head->value > v) {
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
       pthread_mutex_init(&tmp->mutex, NULL);
       tmp->value = v;
-      head->next = tmp;
+      if (prev)
+        prev->next = tmp;
+      else
+        adj[u] = tmp;
+      tmp->next = head;
       ret = 1;
     } else
       ret = 0;
@@ -77,7 +80,7 @@ int delete(int u, int v) {
     return 0;
   } else {
     pthread_mutex_lock(&head->mutex);
-    while (head->next && head->value != v) {
+    while (head->next && head->value < v) {
       if (prev)
         pthread_mutex_unlock(&prev->mutex);
       else
@@ -86,17 +89,9 @@ int delete(int u, int v) {
       head = head->next;
       pthread_mutex_lock(&head->mutex);
     }
-    if (head->value != v) {
+    if (head->value > v) {
       ret = 0; // u -> v doesn't exists
       pthread_mutex_unlock(&head->mutex);
-    } else if (head->next == NULL) { // last element in the list
-      ret = 1;
-      if (prev)
-        prev->next = NULL;
-      else
-        adj[u] = NULL;
-      pthread_mutex_unlock(&head->mutex);
-      free(head);
     } else {
       ret = 1;
       if (prev)
@@ -123,7 +118,7 @@ int search(int u, int v) {
   } else {
     linked_list_node_t *prev = NULL;
     pthread_mutex_lock(&head->mutex);
-    while (head->next && head->value != v) {
+    while (head->next && head->value < v) {
       if (prev)
         pthread_mutex_unlock(&prev->mutex);
       else

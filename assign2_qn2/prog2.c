@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#define min(x, y) x < y ? x : y
 #define OP_INSERT 0
 #define OP_DELETE 1
 #define OP_SEARCH 2
@@ -29,7 +28,7 @@ pthread_mutex_t *mutex_arr;
 int insert(int u, int v) {
   int ret;
   pthread_mutex_lock(&mutex_arr[u]);
-  linked_list_node_t *head = adj[u];
+  linked_list_node_t *head = adj[u], *prev = NULL;
   if (head == NULL) {
     linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
     assert(tmp);
@@ -37,14 +36,20 @@ int insert(int u, int v) {
     adj[u] = tmp;
     ret = 1;
   } else {
-    while (head->next && head->value != v)
+    while (head->next && head->value < v) {
+      prev = head;
       head = head->next;
-    if (head->value != v) {
+    }
+    if (head->value > v) {
       // u -> v doesn't exist already
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
       tmp->value = v;
-      head->next = tmp;
+      if (prev)
+        prev->next = tmp;
+      else
+        adj[u] = tmp;
+      tmp->next = head;
       ret = 1;
     } else
       ret = 0; // edge already exists
@@ -59,20 +64,13 @@ int delete(int u, int v) {
   if (head == NULL)
     ret = 0;
   else {
-    while (head->next && head->value != v) {
+    while (head->next && head->value < v) {
       prev = head;
       head = head->next;
     }
     if (head->value != v)
-      ret = 0;                     // u -> v doesn't exists
-    else if (head->next == NULL) { // last element in the list
-      ret = 1;
-      free(head);
-      if (prev)
-        prev->next = NULL;
-      else
-        adj[u] = NULL;
-    } else {
+      ret = 0; // u -> v doesn't exists
+    else {
       ret = 1;
       if (prev)
         prev->next = head->next;
@@ -91,7 +89,7 @@ int search(int u, int v) {
   if (head == NULL)
     ret = 0;
   else {
-    while (head->next && head->value != v)
+    while (head->next && head->value < v)
       head = head->next;
     if (head->value == v)
       ret = 1;
@@ -160,18 +158,7 @@ int main(int argc, char **argv) {
     assert(edge[1] >= 0 && edge[1] < NUM_OF_VERTICES);
 
     // insert in adj
-    linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
-    assert(tmp);
-    tmp->value = edge[1];
-    if (adj[edge[0]] == NULL) {
-      // first insertion
-      adj[edge[0]] = tmp;
-    } else {
-      linked_list_node_t *tail = adj[edge[0]];
-      while (tail->next)
-        tail = tail->next;
-      tail->next = tmp;
-    }
+    insert(edge[0], edge[1]);
   }
   fclose(file_graph);
 
