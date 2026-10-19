@@ -40,19 +40,24 @@ int insert(int u, int v) {
       prev = head;
       head = head->next;
     }
-    if (head->value > v) {
+    if (head->value == v)
+      ret = 0;
+    else {
       // u -> v doesn't exist already
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
       tmp->value = v;
-      if (prev)
-        prev->next = tmp;
-      else
-        adj[u] = tmp;
-      tmp->next = head;
+      if (head->value > v) {
+        // insert before head
+        if (prev)
+          prev->next = tmp;
+        else
+          adj[u] = tmp;
+        tmp->next = head;
+      } else
+        head->next = tmp; // head is the last element
       ret = 1;
-    } else
-      ret = 0; // edge already exists
+    }
   }
   pthread_mutex_unlock(&mutex_arr[u]);
   return ret;

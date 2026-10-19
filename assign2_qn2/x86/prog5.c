@@ -50,18 +50,24 @@ int insert(int u, int v) {
       head = head->next;
       acquire(&head->mutex);
     }
-    if (head->value > v) {
+    if (head->value == v)
+      ret = 0;
+    else {
+      // u -> v doesn't exist already
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
       tmp->value = v;
-      if (prev)
-        prev->next = tmp;
-      else
-        adj[u] = tmp;
-      tmp->next = head;
+      if (head->value > v) {
+        // insert before head
+        if (prev)
+          prev->next = tmp;
+        else
+          adj[u] = tmp;
+        tmp->next = head;
+      } else
+        head->next = tmp; // head is the last element
       ret = 1;
-    } else
-      ret = 0;
+    }
     release(&head->mutex);
     if (prev)
       release(&prev->mutex);
@@ -88,7 +94,7 @@ int delete(int u, int v) {
       head = head->next;
       acquire(&head->mutex);
     }
-    if (head->value > v) {
+    if (head->value != v) {
       ret = 0; // u -> v doesn't exists
       release(&head->mutex);
     } else {
@@ -197,15 +203,43 @@ int main(int argc, char **argv) {
   }
   fclose(file_graph);
 
+  if (argc > 5 && strncmp(argv[5], "debug", strlen(argv[5])) == 0) {
+    printf("Adjacent matrix i/p:\n");
+    for (int i = 0; i < NUM_OF_VERTICES; i++) {
+      printf("%d : ", i);
+      linked_list_node_t *head = adj[i];
+      while (head) {
+        printf("%d ", head->value);
+        head = head->next;
+      }
+      printf("\n");
+    }
+  }
+
   FILE *file_ops = fopen(argv[1], "r");
   assert(file_ops);
 
   ops_arr = malloc(sizeof(op_node_t) * num_of_ops);
   assert(ops_arr);
 
-  for (int i = 0; i < num_of_ops; i++)
+  for (int i = 0; i < num_of_ops; i++) {
     assert(fscanf(file_ops, "%d %d %d", &ops_arr[i].op, &ops_arr[i].u,
                   &ops_arr[i].v) == 3);
+    if (argc > 5 && strncmp(argv[5], "debug", strlen(argv[5])) == 0) {
+      switch (ops_arr[i].op) {
+      case OP_INSERT:
+        printf("INSERT ");
+        break;
+      case OP_DELETE:
+        printf("DELETE ");
+        break;
+      case OP_SEARCH:
+        printf("SEARCH ");
+        break;
+      }
+      printf("%d %d\n", ops_arr[i].u, ops_arr[i].v);
+    }
+  }
 
   fclose(file_ops);
 

@@ -50,19 +50,24 @@ int insert(int u, int v) {
       head = head->next;
       pthread_mutex_lock(&head->mutex);
     }
-    if (head->value > v) {
+    if (head->value == v)
+      ret = 0;
+    else {
+      // u -> v doesn't exist already
       linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
       assert(tmp);
-      pthread_mutex_init(&tmp->mutex, NULL);
       tmp->value = v;
-      if (prev)
-        prev->next = tmp;
-      else
-        adj[u] = tmp;
-      tmp->next = head;
+      if (head->value > v) {
+        // insert before head
+        if (prev)
+          prev->next = tmp;
+        else
+          adj[u] = tmp;
+        tmp->next = head;
+      } else
+        head->next = tmp; // head is the last element
       ret = 1;
-    } else
-      ret = 0;
+    }
     pthread_mutex_unlock(&head->mutex);
     if (prev)
       pthread_mutex_unlock(&prev->mutex);
@@ -89,7 +94,7 @@ int delete(int u, int v) {
       head = head->next;
       pthread_mutex_lock(&head->mutex);
     }
-    if (head->value > v) {
+    if (head->value != v) {
       ret = 0; // u -> v doesn't exists
       pthread_mutex_unlock(&head->mutex);
     } else {
