@@ -29,9 +29,103 @@ int *head_mutex; // protect adj[u]
 int num_of_ops, nthreads, NUM_OF_VERTICES;
 
 // TODO : Implement these operations using optimistic locking
-int insert(int u, int v) {}
-int delete(int u, int v) {}
-int search(int u, int v) {}
+int insert(int u, int v) {
+  linked_list_node_t *prev, *curr;
+  while (1) {
+    prev = NULL;
+    curr = adj[u];
+    while (curr && (curr->value < v)) {
+      prev = curr;
+      curr = curr->next;
+    }
+    if (prev)
+      acquire(&prev->mutex);
+    else
+      acquire(&head_mutex[u]);
+    if (curr)
+      acquire(&curr->mutex);
+    if ((!prev || !prev->deleted) && (!curr || !curr->deleted) &&
+        (!prev || prev->next == curr) && (prev || adj[u] == curr)) {
+      int ret = 0;
+      if (!curr || curr->value != v) {
+        ret = 1;
+        linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
+        assert(tmp);
+        tmp->value = v;
+        tmp->next = curr;
+        if (prev)
+          prev->next = tmp;
+        else
+          adj[u] = tmp;
+      }
+      if (curr)
+        release(&curr->mutex);
+      if (prev)
+        release(&prev->mutex);
+      else
+        release(&head_mutex[u]);
+      return ret;
+    }
+    if (curr)
+      release(&curr->mutex);
+    if (prev)
+      release(&prev->mutex);
+    else
+      release(&head_mutex[u]);
+  }
+}
+int delete(int u, int v) {
+  linked_list_node_t *prev, *curr;
+  while (1) {
+    prev = NULL;
+    curr = adj[u];
+    while (curr && (curr->value < v)) {
+      prev = curr;
+      curr = curr->next;
+    }
+    if (prev)
+      acquire(&prev->mutex);
+    else
+      acquire(&head_mutex[u]);
+    if (curr)
+      acquire(&curr->mutex);
+    if ((!prev || !prev->deleted) && (!curr || !curr->deleted) &&
+        (!prev || prev->next == curr) && (prev || adj[u] == curr)) {
+      int ret;
+      if (curr && (curr->value == v)) {
+        curr->deleted = 1;
+        if (prev)
+          prev->next = curr->next;
+        else
+          adj[u] = curr->next;
+        ret = 1;
+      }
+      if (curr)
+        release(&curr->mutex);
+      if (prev)
+        release(&prev->mutex);
+      else
+        release(&head_mutex[u]);
+      return ret;
+    }
+    if (curr)
+      release(&curr->mutex);
+    if (prev)
+      release(&prev->mutex);
+    else
+      release(&head_mutex[u]);
+  }
+}
+int search(int u, int v) {
+  linked_list_node_t *prev = NULL, *curr = adj[u];
+  while (curr && (curr->value < v)) {
+    prev = curr;
+    curr = curr->next;
+  }
+  if (curr && (curr->value == v) && !curr->deleted)
+    return 1;
+  return 0;
+}
 
 void *work(void *param) {
   // iterate over ops_arr
