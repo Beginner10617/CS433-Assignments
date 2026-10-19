@@ -99,6 +99,7 @@ int delete(int u, int v) {
       else
         adj[u] = head->next;
       pthread_mutex_unlock(&head->mutex);
+      pthread_mutex_destroy(&head->mutex);
       free(head);
     }
     if (prev)
@@ -197,19 +198,7 @@ int main(int argc, char **argv) {
     assert(edge[1] >= 0 && edge[1] < NUM_OF_VERTICES);
 
     // insert in adj
-    linked_list_node_t *tmp = calloc(1, sizeof(linked_list_node_t));
-    assert(tmp);
-    tmp->value = edge[1];
-    pthread_mutex_init(&tmp->mutex, NULL);
-    if (adj[edge[0]] == NULL) {
-      // first insertion
-      adj[edge[0]] = tmp;
-    } else {
-      linked_list_node_t *tail = adj[edge[0]];
-      while (tail->next)
-        tail = tail->next;
-      tail->next = tmp;
-    }
+    insert(edge[0], edge[1]);
   }
   fclose(file_graph);
 
