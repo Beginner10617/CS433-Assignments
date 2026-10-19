@@ -242,8 +242,9 @@ int main(int argc, char **argv) {
   //
   clock_gettime(CLOCK_MONOTONIC, &end_time);
 
-  long long time_taken_ns = (end_time.tv_sec - start_time.tv_sec) * 1e9 +
-                            (end_time.tv_nsec - start_time.tv_nsec);
+  long long time_taken_ns =
+      (end_time.tv_sec - start_time.tv_sec) * 1000000000LL +
+      (end_time.tv_nsec - start_time.tv_nsec);
 
   if (argc > 5 && strncmp(argv[5], "debug", strlen(argv[5])) == 0) {
     printf("Adjacent matrix o/p:\n");

@@ -31,18 +31,18 @@ void solve(int n, double *out) {
     for (i = 1; i <= n; i++) {
 #pragma omp for
       for (j = i; j <= n; j++) {
-        sum[2*j-1] += out[n - i + 1] * A[n - j][n - i + 1];
+        sum[2 * j - 1] += out[n - i + 1] * A[n - j][n - i + 1];
         sum[2 * j] += out[n - i + 1] * A[n + j][n - i + 1];
 
         if (i == 1)
           continue;
 
-        sum[2*j-1] += out[n + i - 1] * A[n - j][n + i - 1];
+        sum[2 * j - 1] += out[n + i - 1] * A[n - j][n + i - 1];
         sum[2 * j] += out[n + i - 1] * A[n + j][n + i - 1];
       }
 #pragma omp single
       {
-        double y1 = y[n - i] - sum[2*i-1];
+        double y1 = y[n - i] - sum[2 * i - 1];
         double y2 = y[n + i] - sum[2 * i];
 
         double a = A[n - i][n - i];
@@ -143,8 +143,9 @@ int main(int argc, const char **argv) {
   if (mode == MODE_TIME_ANALYSIS) {
     clock_gettime(CLOCK_MONOTONIC, &end_time);
 
-    long long time_taken_ns = (end_time.tv_sec - start_time.tv_sec) * 1e9 +
-                              (end_time.tv_nsec - start_time.tv_nsec);
+    long long time_taken_ns =
+        (end_time.tv_sec - start_time.tv_sec) * 1000000000LL +
+        (end_time.tv_nsec - start_time.tv_nsec);
     printf("%llu\n", time_taken_ns);
   }
 
