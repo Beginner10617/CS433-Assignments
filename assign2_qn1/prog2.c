@@ -89,11 +89,7 @@ int main(int argc, char *argv[]) {
   n = atoi(argv[3]);
 
   pthread_t *tid = malloc(sizeof(pthread_t) * P);
-  int *id = malloc(sizeof(int) * P);
-  assert(id);
   assert(tid);
-  for (int i = 0; i < P; i++)
-    id[i] = i;
   pthread_attr_t attr;
 
   semaphore_init(&sem_prod, N);
@@ -113,7 +109,7 @@ int main(int argc, char *argv[]) {
   clock_gettime(CLOCK_MONOTONIC, &start_time);
   // main program starts here
   for (int i = 0; i < P; i++)
-    pthread_create(&tid[i], &attr, produce, &id[i]);
+    pthread_create(&tid[i], &attr, produce, NULL);
 
   consume(NULL);
 
