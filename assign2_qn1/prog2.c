@@ -78,10 +78,10 @@ void *consume(void *param) {
 }
 
 int main(int argc, char *argv[]) {
-  if (argc != 4) {
-    printf(
-        "Usage : %s <size-of-array> <producer-count> <values-per-producer>\n",
-        argv[0]);
+  if (argc < 4 || argc > 5) {
+    printf("Usage : %s <size-of-array> <producer-count> <values-per-producer> "
+           "[time]\n",
+           argv[0]);
     return 1;
   }
   N = atoi(argv[1]);
@@ -108,6 +108,10 @@ int main(int argc, char *argv[]) {
     array[i] = random() % 100;
 
   pthread_attr_init(&attr);
+
+  struct timespec start_time, end_time;
+  clock_gettime(CLOCK_MONOTONIC, &start_time);
+  // main program starts here
   for (int i = 0; i < P; i++)
     pthread_create(&tid[i], &attr, produce, &id[i]);
 
@@ -115,10 +119,19 @@ int main(int argc, char *argv[]) {
 
   for (int i = 0; i < P; i++)
     pthread_join(tid[i], NULL);
+  //
+  clock_gettime(CLOCK_MONOTONIC, &end_time);
 
   semaphore_destroy(&sem_prod);
   for (int i = 0; i < N; i++)
     semaphore_destroy(&sem_cons[i]);
+
+  long long time_taken_ns =
+      (end_time.tv_sec - start_time.tv_sec) * 1000000000LL +
+      (end_time.tv_nsec - start_time.tv_nsec);
+
+  if (argc == 5 && strncmp(argv[4], "time", strlen(argv[4])) == 0)
+    printf("Time = %lluns\n", time_taken_ns);
 
   return 0;
 }
